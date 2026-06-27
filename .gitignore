@@ -1,0 +1,37 @@
+# Secrets
+passwords.py
+
+# Database
+finance.db
+
+# Bank statement files (never commit — private financial data)
+*.pdf
+*.xlsx
+*.xls
+*.csv
+
+# Scratch / one-off scripts
+file_extractor.py
+
+# Virtual environment
+financeproject/
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.env
+.vscode/
+.idea/
