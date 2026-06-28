@@ -2,21 +2,22 @@
 cli.py — entry point for statement parsers
 
 Usage:
-    python cli.py --pdf hdfc_creditcard_20260501.pdf
-    python cli.py --pdf hdfc_creditcard_20260501.pdf --password XXXX
-    python cli.py --pdf hdfc_creditcard_20260501.pdf --out transactions.json
-    python cli.py --pdf hdfc_creditcard_20260501.pdf --save
-    python cli.py --pdf hdfc_creditcard_20260501.pdf --save --db /path/to/finance.db
+    python cli.py --file hdfc_creditcard_20260501.pdf
+    python cli.py --file hdfc_creditcard_20260501.pdf --password XXXX
+    python cli.py --file hdfc_creditcard_20260501.pdf --out transactions.json
+    python cli.py --file hdfc_creditcard_20260501.pdf --save
+    python cli.py --file hdfc_creditcard_20260501.pdf --save --backend supabase
+    python cli.py --file hdfc_creditcard_20260501.pdf --save --db /path/to/finance.db
 
-Filename format: bank_accounttype_date.pdf
-Password resolution: CLI --password > passwords.py config
+Filename format : bank_accounttype_date.pdf
+Backend options : sqlite (default) | supabase
+Password lookup : CLI --password > passwords.py config
 """
 
 import argparse
 import json
 from pathlib import Path
 from parsers import get_parser, get_summary_parser
-from db.store import init_db, already_imported, insert_statement, insert_transactions
 
 try:
     from passwords import PASSWORDS
@@ -24,12 +25,12 @@ except ImportError:
     PASSWORDS = {}
 
 
-def get_metadata(pdf_path: str) -> tuple[str, str, str]:
-    filename = Path(pdf_path).stem
+def get_metadata(file_path: str) -> tuple[str, str, str]:
+    filename = Path(file_path).stem
     parts    = filename.split("_")
     if len(parts) != 3:
         raise ValueError(
-            f"Invalid filename '{filename}'. Expected: bank_accounttype_date.pdf"
+            f"Invalid filename '{filename}'. Expected: bank_accounttype_date.ext"
         )
     bank, account_type, statement_date = parts
     return bank.lower(), account_type.lower(), statement_date
@@ -46,7 +47,6 @@ def _print_summary(s) -> None:
     print(f"  Payment due      : {s.payment_due_date}")
     print(f"  Total amount due : {_fmt_amount(s.total_amount_due)}   (MAD {_fmt_amount(s.minimum_amount_due)})")
     print(f"  Credit limit     : {_fmt_amount(s.credit_limit)}")
-    # print(f"  Available credit : {_fmt_amount(s.available_credit)}")
     print(f"  Prev. dues       : {_fmt_amount(s.previous_statement_dues)}")
     print(f"  Payments received: {_fmt_amount(s.payments_credits_received)}")
     print(f"  Finance charges  : {_fmt_amount(s.finance_charges)}")
@@ -55,13 +55,61 @@ def _print_summary(s) -> None:
     print("─" * 70)
 
 
+def _save_sqlite(summary, transactions, source_file, db_path_arg):
+    from db.store import init_db, already_imported, insert_statement, insert_transactions
+
+    db_kwargs = {"db_path": db_path_arg} if db_path_arg else {}
+    db_label  = db_path_arg or "finance.db"
+
+    init_db(**db_kwargs)
+
+    if already_imported(source_file, **db_kwargs):
+        print(f"\n⚠  Already imported — skipped ({db_label})")
+        return
+
+    if summary is None:
+        print("\n⚠  No summary parser for this bank/type — cannot save (statement record required)")
+        return
+
+    stmt_id = insert_statement(summary, source_file, **db_kwargs)
+    if stmt_id is not None:
+        n = insert_transactions(transactions, stmt_id, **db_kwargs)
+        print(f"\n✓  Saved {n} transactions to {db_label} (statement id={stmt_id})")
+
+
+def _save_supabase(summary, transactions, source_file):
+    # Load .env before importing the store so env vars are available
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass  # python-dotenv optional; user may export vars manually
+
+    from db.supabase_store import already_imported, insert_statement, insert_transactions
+
+    if already_imported(source_file):
+        print("\n⚠  Already imported — skipped (Supabase)")
+        return
+
+    if summary is None:
+        print("\n⚠  No summary parser for this bank/type — cannot save (statement record required)")
+        return
+
+    stmt_id = insert_statement(summary, source_file)
+    if stmt_id is not None:
+        n = insert_transactions(transactions, stmt_id)
+        print(f"\n✓  Saved {n} transactions to Supabase (statement id={stmt_id})")
+
+
 def main():
-    arg_parser = argparse.ArgumentParser(description="Parse bank statement PDFs")
-    arg_parser.add_argument("--file",     required=True,               help="Path to statement file (.pdf or .xlsx)")
-    arg_parser.add_argument("--password", required=False, default=None, help="PDF password (overrides passwords.py)")
-    arg_parser.add_argument("--out",      required=False, default=None, help="Save output to JSON file")
-    arg_parser.add_argument("--save",     action="store_true",          help="Persist parsed data to SQLite DB")
-    arg_parser.add_argument("--db",       required=False, default=None, help="Path to SQLite DB (default: finance.db)")
+    arg_parser = argparse.ArgumentParser(description="Parse bank statement files")
+    arg_parser.add_argument("--file",     required=True,                             help="Path to statement file (.pdf or .xlsx)")
+    arg_parser.add_argument("--password", required=False, default=None,              help="File password (overrides passwords.py)")
+    arg_parser.add_argument("--out",      required=False, default=None,              help="Save output to JSON file")
+    arg_parser.add_argument("--save",     action="store_true",                       help="Persist parsed data to the chosen backend")
+    arg_parser.add_argument("--backend",  choices=["sqlite", "supabase"],
+                                          default="sqlite",                           help="Storage backend: sqlite (default) or supabase")
+    arg_parser.add_argument("--db",       required=False, default=None,              help="SQLite DB path (default: finance.db); ignored for supabase backend")
     args = arg_parser.parse_args()
 
     bank, account_type, _ = get_metadata(args.file)
@@ -111,20 +159,11 @@ def main():
         print(f"\nJSON saved to {args.out}")
 
     if args.save:
-        db_kwargs = {"db_path": args.db} if args.db else {}
-        init_db(**db_kwargs)
         source_file = str(Path(args.file).resolve())
-        db_label    = args.db or "finance.db"
-
-        if already_imported(source_file, **db_kwargs):
-            print(f"\n⚠  Already imported — skipped ({db_label})")
-        elif summary is None:
-            print("\n⚠  No summary parser for this bank/type — cannot save (statement record required)")
+        if args.backend == "supabase":
+            _save_supabase(summary, transactions, source_file)
         else:
-            stmt_id = insert_statement(summary, source_file, **db_kwargs)
-            if stmt_id is not None:
-                n = insert_transactions(transactions, stmt_id, **db_kwargs)
-                print(f"\n✓  Saved {n} transactions to {db_label} (statement id={stmt_id})")
+            _save_sqlite(summary, transactions, source_file, args.db)
 
 
 if __name__ == "__main__":
