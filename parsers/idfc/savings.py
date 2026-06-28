@@ -125,7 +125,10 @@ def parse_summary(excel_path: str, password: str | None = None) -> StatementSumm
     ws = wb.active
 
     header_row = find_excel_header_row(ws)
-    billing_start, billing_end = _extract_statement_period(ws, header_row or 20)
+    # Search the header block above the transaction table for the period string.
+    # If the header row wasn't found, search the first 20 rows as a safe fallback.
+    search_until = (header_row - 1) if header_row else 20
+    billing_start, billing_end = _extract_statement_period(ws, search_until)
     wb.close()
 
     if not billing_start or not billing_end:

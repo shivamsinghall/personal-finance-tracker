@@ -129,6 +129,7 @@ def insert_transactions(
             "channel":      t.channel,
             "emi_eligible": t.emi_eligible,
             "cashback_pct": t.cashback_percentage,
+            "category":     t.category,
         }
         for t in transactions
     ]

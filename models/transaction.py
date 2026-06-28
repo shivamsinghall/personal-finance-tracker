@@ -15,7 +15,8 @@ class Transaction:
     subtype:              str             # 'purchase' | 'cashback' | 'reversal' | 'payment'
     emi_eligible:         bool            = False
     cashback_percentage:  Optional[float] = None   # set only when subtype == 'cashback'
-    channel:              str              = 'card' # 'upi'|'net_banking'|'atm'|'nach'|'cheque'|'cash'|'card'|'transfer'|'n/a'
+    channel:              str             = 'card'  # 'upi'|'net_banking'|'atm'|'nach'|'cheque'|'cash'|'card'|'transfer'|'n/a'
+    category:             Optional[str]   = None   # e.g. 'food', 'travel', 'shopping' — assigned by user or future auto-categorisation
 
     def to_dict(self) -> dict:
         return asdict(self)

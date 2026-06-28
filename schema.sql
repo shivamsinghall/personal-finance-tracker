@@ -64,6 +64,7 @@ CREATE TABLE transactions (
     channel              TEXT           NOT NULL,
     emi_eligible         BOOLEAN        NOT NULL DEFAULT FALSE,
     cashback_pct         NUMERIC(5, 2),
+    category             TEXT,                      -- e.g. 'food', 'travel', 'shopping'; NULL until assigned
 
     imported_at          TIMESTAMPTZ    DEFAULT now()
 );

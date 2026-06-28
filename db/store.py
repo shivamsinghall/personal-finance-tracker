@@ -66,7 +66,8 @@ def init_db(db_path: Path = _DEFAULT_DB) -> None:
             subtype             TEXT,
             channel             TEXT,
             emi_eligible        INTEGER NOT NULL DEFAULT 0,
-            cashback_percentage REAL
+            cashback_percentage REAL,
+            category            TEXT
         );
 
         CREATE INDEX IF NOT EXISTS idx_txn_date    ON transactions(date);
@@ -135,6 +136,7 @@ def insert_transactions(
             t.type, t.bank, t.account_type,
             t.subtype, t.channel,
             int(t.emi_eligible), t.cashback_percentage,
+            t.category,
         )
         for t in transactions
     ]
@@ -144,8 +146,8 @@ def insert_transactions(
             INSERT INTO transactions (
                 statement_id, date, time, description, amount,
                 type, bank, account_type, subtype, channel,
-                emi_eligible, cashback_percentage
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                emi_eligible, cashback_percentage, category
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, rows)
         conn.commit()
         return len(rows)

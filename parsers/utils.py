@@ -191,13 +191,6 @@ def detect_subtype(description: str, txn_type: str) -> tuple[str, float | None]:
     return detect_credit_subtype(description)
 
 
-# -- General helpers ---------------------------------------------------------
-
-def safe_get(lst: list, i: int, default=None):
-    """Return lst[i] if it exists, else default."""
-    return lst[i] if i < len(lst) else default
-
-
 def detect_channel(description: str, account_type: str = 'credit_card') -> str:
     """
     Detect the payment channel from the transaction description.
