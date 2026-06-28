@@ -1,5 +1,9 @@
 # Secrets
 passwords.py
+sage/lib/supabase_config.dart
+
+# AI context files (local only)
+CLAUDE.md
 
 # Database
 finance.db
