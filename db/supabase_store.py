@@ -54,17 +54,54 @@ def already_imported(source_file: str) -> bool:
     return len(result.data) > 0
 
 
+def _upsert_account(client: Client, summary: StatementSummary, user_id: str) -> Optional[str]:
+    """
+    Upsert a row in the accounts table for this bank/account_type.
+
+    On first import: creates the account record.
+    On subsequent imports: updates credit_limit and last_statement_date in place.
+    Conflict key: (user_id, bank, account_type) — unique index in Supabase.
+
+    Returns:
+        The account UUID (new or existing).
+    """
+    data: dict = {
+        "user_id":             user_id,
+        "bank":                summary.bank,
+        "account_type":        summary.account_type,
+        "last_statement_date": str(summary.billing_period_end) if summary.billing_period_end else None,
+    }
+
+    if summary.account_type == "credit_card":
+        if summary.credit_limit is not None:
+            data["credit_limit"] = summary.credit_limit
+        # Extract day-of-month from due date (e.g. 2026-05-15 → 15)
+        if summary.payment_due_date is not None:
+            data["due_date_day"] = summary.payment_due_date.day
+
+    result = (
+        client.table("accounts")
+        .upsert(data, on_conflict="user_id,bank,account_type")
+        .execute()
+    )
+    return result.data[0]["id"] if result.data else None
+
+
 def insert_statement(
     summary: StatementSummary,
     source_file: str,
 ) -> Optional[str]:
     """
-    Insert a statement summary row into Supabase.
+    Upsert the account record, then insert a statement summary row.
 
     Returns:
-        The new row UUID if inserted, None if source_file already exists.
+        The new statement UUID if inserted, None if source_file already exists.
     """
     user_id = _user_id()
+    client  = _client()
+
+    # 1. Ensure the account exists (creates or refreshes it)
+    account_id = _upsert_account(client, summary, user_id)
 
     def _d(v):
         return str(v) if v is not None else None
@@ -87,10 +124,11 @@ def insert_statement(
         "total_cashback":            summary.total_cashback,
         "reward_points":             summary.reward_points,
         "source_file":               source_file,
+        "account_id":                account_id,  # 2. Link statement → account
     }
 
     try:
-        result = _client().table("statement_summaries").insert(data).execute()
+        result = client.table("statement_summaries").insert(data).execute()
         return result.data[0]["id"] if result.data else None
     except Exception as e:
         # Unique constraint on source_file → already exists

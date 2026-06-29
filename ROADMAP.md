@@ -111,4 +111,33 @@ to something people actually want to open.
 
 ---
 
+---
+
+## 🔒 Security — Pre-launch & At Scale
+
+### What's solid right now (holds at any scale)
+- **RLS on all tables** — `user_id = auth.uid()` is enforced at the database level by Postgres. A million users, same guarantee. No application code change needed.
+- **Publishable key in client** — safe by design. Even if extracted from the app, RLS ensures it can only read the logged-in user's data.
+- **Service role key** — stays server-side only (currently CLI, eventually a backend API). Never ships in the Flutter app.
+
+### Before public launch
+- **Statement import pipeline** — the CLI uses the service role key on your laptop. At scale, users upload PDFs from the app. This needs a backend service (Supabase Edge Function or API server) that accepts uploads, parses PDFs, and writes to Supabase server-side. The service role key never leaves the server.
+- **Rate limiting on auth** — Supabase has defaults but tune them. Prevent brute-force login attempts.
+- **PDF storage** — when users upload statements, store in Supabase Storage with private bucket policies (not public URLs). Signed URLs for access, auto-expiring.
+- **Data retention policy** — decide how long you keep statement PDFs after parsing. Financial data PDFs should not be stored indefinitely.
+- **Right to deletion** — GDPR and India's DPDP Act (2023) require users to be able to delete all their data. Build a "delete my account" flow that cascades deletes across all tables.
+
+### India-specific compliance (DPDP Act 2023)
+- User consent for data collection must be explicit and recorded.
+- Users must be able to download all their data (data portability).
+- Data breach notification within 72 hours is required.
+- Financial data likely qualifies as "sensitive personal data" — stricter handling required.
+
+### At scale (millions of users)
+- **Penetration testing** — get a professional security audit before any marketing push.
+- **Database connection pooling** — Supabase uses PgBouncer but review limits at high concurrency.
+- **Encryption at rest** — included in Supabase paid plans. Verify before launch.
+- **Audit logging** — track sensitive operations (who exported data, who changed categories).
+- **Backup and point-in-time recovery** — financial data. Non-negotiable.
+
 *Last updated: June 2026*

@@ -221,6 +221,16 @@ def detect_channel(description: str, account_type: str = 'credit_card') -> str:
     return 'card' if account_type == 'credit_card' else 'transfer'
 
 
+# -- Safe list access --------------------------------------------------------
+
+def safe_get(lst: list, index: int):
+    """Return lst[index], or None if index is out of range."""
+    try:
+        return lst[index]
+    except IndexError:
+        return None
+
+
 # -- Savings subtype detection -----------------------------------------------
 
 def detect_savings_subtype(description: str, txn_type: str) -> tuple[str, float | None]:
