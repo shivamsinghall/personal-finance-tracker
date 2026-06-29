@@ -123,7 +123,9 @@ def parse_summary(pdf_path: str, password: str | None = None) -> StatementSummar
         available_credit          = None,   # not shown in IDFC summary page
         previous_statement_dues   = _find_amount_after(text, 'Opening Balance'),
         payments_credits_received = _find_amount_after(text, 'Payments & Refunds'),
-        finance_charges           = 0.0,    # not shown explicitly in IDFC summary
-        total_cashback            = _find_total_cashback(text) or 0.0,
+        # None = "not shown / unknown" (matches every other bank). Don't use 0.0,
+        # which would read as a real zero in the app.
+        finance_charges           = None,
+        total_cashback            = _find_total_cashback(text),
         reward_points             = _find_reward_points(text),
     )

@@ -5,17 +5,15 @@ All functions return plain dicts or lists of dicts for easy printing / export.
 Every function accepts an optional db_path so tests can point to a temp DB.
 """
 
-import sqlite3
 from pathlib import Path
 from typing import Optional
 
-_DEFAULT_DB = Path(__file__).parent.parent / "finance.db"
+from db._common import DEFAULT_DB, get_connection
 
 
-def _conn(db_path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    return conn
+def _conn(db_path: Path):
+    # Reads don't need foreign-key enforcement.
+    return get_connection(db_path, foreign_keys=False)
 
 
 # -- Spending summaries ------------------------------------------------------
@@ -24,7 +22,7 @@ def monthly_spend(
     year: int,
     month: int,
     bank: Optional[str] = None,
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> list[dict]:
     """Total debit and credit grouped by bank/account_type for a given month."""
     filters = ["strftime('%Y', date) = ?", "strftime('%m', date) = ?"]
@@ -54,7 +52,7 @@ def monthly_spend(
 def spend_by_channel(
     start_date: Optional[str] = None,
     end_date:   Optional[str] = None,
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> list[dict]:
     """Debit totals grouped by channel, optionally filtered by date range."""
     filters = ["type = 'debit'"]
@@ -85,7 +83,7 @@ def spend_by_channel(
 def spend_by_bank(
     start_date: Optional[str] = None,
     end_date:   Optional[str] = None,
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> list[dict]:
     """Debit totals grouped by bank, optionally filtered by date range."""
     filters = ["type = 'debit'"]
@@ -117,7 +115,7 @@ def spend_by_bank(
 def recent_transactions(
     limit: int = 20,
     bank:  Optional[str] = None,
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> list[dict]:
     """Most recent transactions across all banks."""
     filters = []
@@ -140,7 +138,7 @@ def recent_transactions(
     return [dict(r) for r in rows]
 
 
-def imported_statements(db_path: Path = _DEFAULT_DB) -> list[dict]:
+def imported_statements(db_path: Path = DEFAULT_DB) -> list[dict]:
     """List all imported statements with their key summary fields."""
     conn = _conn(db_path)
     rows = conn.execute("""

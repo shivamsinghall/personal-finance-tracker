@@ -13,16 +13,25 @@ going through the auth flow. RLS still protects all Flutter/client reads.
 """
 
 import os
+from functools import lru_cache
 from typing import Optional
 
 from supabase import create_client, Client
 
+from db._common import to_iso
 from models.transaction import Transaction
 from models.statement_summary import StatementSummary
 
 
+@lru_cache(maxsize=1)
 def _client() -> Client:
-    """Build a Supabase client using the service role key."""
+    """
+    Build (and cache) a Supabase client using the service role key.
+
+    Cached so a single import run reuses one client instead of rebuilding
+    it on every call. The service_role key bypasses RLS — it must only ever
+    be used here, server-side, never shipped to the Flutter app.
+    """
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_SERVICE_KEY")
     if not url or not key:
@@ -43,11 +52,18 @@ def _user_id() -> str:
 
 
 def already_imported(source_file: str) -> bool:
-    """Return True if this source_file is already in Supabase."""
+    """
+    Return True if this source_file is already imported for THIS user.
+
+    Scoped to user_id to match the per-user uniqueness in migration 002
+    (UNIQUE(user_id, source_file)). The service_role key bypasses RLS, so
+    without this filter the check would span every user's rows.
+    """
     result = (
         _client()
         .table("statement_summaries")
         .select("id")
+        .eq("user_id", _user_id())
         .eq("source_file", source_file)
         .execute()
     )
@@ -69,7 +85,7 @@ def _upsert_account(client: Client, summary: StatementSummary, user_id: str) -> 
         "user_id":             user_id,
         "bank":                summary.bank,
         "account_type":        summary.account_type,
-        "last_statement_date": str(summary.billing_period_end) if summary.billing_period_end else None,
+        "last_statement_date": to_iso(summary.billing_period_end),
     }
 
     if summary.account_type == "credit_card":
@@ -103,17 +119,14 @@ def insert_statement(
     # 1. Ensure the account exists (creates or refreshes it)
     account_id = _upsert_account(client, summary, user_id)
 
-    def _d(v):
-        return str(v) if v is not None else None
-
     data = {
         "user_id":                   user_id,
         "bank":                      summary.bank,
         "account_type":              summary.account_type,
-        "billing_period_start":      _d(summary.billing_period_start),
-        "billing_period_end":        _d(summary.billing_period_end),
-        "statement_date":            _d(summary.statement_date),
-        "payment_due_date":          _d(summary.payment_due_date),
+        "billing_period_start":      to_iso(summary.billing_period_start),
+        "billing_period_end":        to_iso(summary.billing_period_end),
+        "statement_date":            to_iso(summary.statement_date),
+        "payment_due_date":          to_iso(summary.payment_due_date),
         "total_amount_due":          summary.total_amount_due,
         "minimum_amount_due":        summary.minimum_amount_due,
         "credit_limit":              summary.credit_limit,
@@ -131,7 +144,10 @@ def insert_statement(
         result = client.table("statement_summaries").insert(data).execute()
         return result.data[0]["id"] if result.data else None
     except Exception as e:
-        # Unique constraint on source_file → already exists
+        # Backstop for a race: already_imported() is checked first in cli.py,
+        # but if a duplicate slips through, the UNIQUE(user_id, source_file)
+        # constraint (migration 002) rejects it. Treat that as "already
+        # imported" (return None); re-raise anything else.
         if "duplicate" in str(e).lower() or "unique" in str(e).lower():
             return None
         raise

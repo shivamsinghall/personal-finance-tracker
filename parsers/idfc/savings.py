@@ -34,12 +34,15 @@ _PERIOD_RE = re.compile(
 )
 
 
-def _extract_statement_period(ws, header_row: int) -> tuple[Optional[date], Optional[date]]:
+def _extract_statement_period(ws, stop_row: int) -> tuple[Optional[date], Optional[date]]:
     """
-    Scan the header block (rows 1 to header_row-1) for a statement period
-    in the form 'DD-Mon-YYYY to DD-Mon-YYYY'.
+    Scan the header block (rows 1 to stop_row-1, i.e. everything above the
+    transaction table) for a statement period 'DD-Mon-YYYY to DD-Mon-YYYY'.
+
+    `stop_row` is the transaction header row itself; the period always sits
+    above it.
     """
-    for row in ws.iter_rows(min_row=1, max_row=header_row - 1, values_only=True):
+    for row in ws.iter_rows(min_row=1, max_row=stop_row - 1, values_only=True):
         for cell_val in row:
             if cell_val is None:
                 continue
@@ -126,9 +129,10 @@ def parse_summary(excel_path: str, password: str | None = None) -> StatementSumm
 
     header_row = find_excel_header_row(ws)
     # Search the header block above the transaction table for the period string.
-    # If the header row wasn't found, search the first 20 rows as a safe fallback.
-    search_until = (header_row - 1) if header_row else 20
-    billing_start, billing_end = _extract_statement_period(ws, search_until)
+    # Pass the header row itself; the helper scans every row above it. If the
+    # header row wasn't found, scan the first 20 rows as a safe fallback.
+    stop_row = header_row if header_row else 21
+    billing_start, billing_end = _extract_statement_period(ws, stop_row)
     wb.close()
 
     if not billing_start or not billing_end:

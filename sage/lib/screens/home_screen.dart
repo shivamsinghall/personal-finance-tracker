@@ -31,7 +31,7 @@ TextStyle numStyle(double size, FontWeight weight, Color color) =>
 /// Progress bar colour: green below 50%, amber 50–80%, red above 80%.
 Color _progressColor(double pct, Color primary) {
   if (pct < 0.5) return primary;
-  if (pct < 0.8) return const Color(0xFFD97706);
+  if (pct < 0.8) return SageColors.warning;
   return SageColors.error;
 }
 
@@ -114,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _monthOffset = 0;
   bool _isLoading = true;
   bool _hasData = false;
+  bool _hasError = false; // a query failed — distinct from "no data yet"
 
   // Real data from Supabase
   // Each CC entry: {bank, credit_limit, spent, payment_due_date, total_amount_due}
@@ -151,16 +152,20 @@ class _HomeScreenState extends State<HomeScreen> {
   // ── Data loading ─────────────────────────────────────────────────────────────
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
 
     try {
       final uid = supabase.auth.currentUser?.id;
       if (uid == null) {
-        if (mounted)
+        if (mounted) {
           setState(() {
             _isLoading = false;
             _hasData = false;
           });
+        }
         return;
       }
 
@@ -314,11 +319,15 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      if (mounted)
+      // Surface the failure as an error state (not a misleading "no data"),
+      // and log it so it's diagnosable. No transaction data is logged.
+      debugPrint('HomeScreen._loadData failed: $e');
+      if (mounted) {
         setState(() {
           _isLoading = false;
-          _hasData = false;
+          _hasError = true;
         });
+      }
     }
   }
 
@@ -401,6 +410,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: _loadData,
         child: _isLoading
             ? _LoadingView(colors: colors)
+            : _hasError
+            ? _ErrorView(colors: colors, onRetry: _loadData)
             : !_hasData
             ? _EmptyView(colors: colors)
             : _ContentView(
@@ -677,6 +688,80 @@ class _EmptyView extends StatelessWidget {
                 fontSize: 14,
                 height: 1.5,
                 color: colors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Error view ───────────────────────────────────────────────────────────────
+// Shown when a Supabase query throws. Distinct from _EmptyView ("no data yet")
+// so a connection/permission failure isn't mistaken for an empty account.
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.colors, required this.onRetry});
+  final _PageColors colors;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(SageDimens.section),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: SageColors.error.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(SageDimens.radiusXL),
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                size: 32,
+                color: SageColors.error,
+              ),
+            ),
+            const SizedBox(height: SageDimens.lg),
+            Text(
+              'Couldn\'t load your data',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: SageDimens.xs),
+            Text(
+              'Check your connection and try again.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, height: 1.5, color: colors.textMuted),
+            ),
+            const SizedBox(height: SageDimens.lg),
+            GestureDetector(
+              onTap: onRetry,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SageDimens.xl,
+                  vertical: SageDimens.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(SageDimens.radiusSM + 4),
+                ),
+                child: const Text(
+                  'Retry',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1493,9 +1578,9 @@ class _BillAlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0xFF2A2218) : const Color(0xFFFFF8EE);
-    final bdr = isDark ? const Color(0xFF4A3A20) : const Color(0xFFF5E0B8);
-    final fg = isDark ? const Color(0xFFE8C87A) : const Color(0xFF7A4900);
+    final bg = isDark ? SageColors.darkWarningSurface : SageColors.warningSurface;
+    final bdr = isDark ? SageColors.darkWarningBorder : SageColors.warningBorder;
+    final fg = isDark ? SageColors.darkWarningText : SageColors.warningText;
 
     final bank = (nearestDueCc['bank'] as String).toUpperCase();
     final days = nearestDueCc['days_until_due'] as int;

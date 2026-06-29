@@ -109,7 +109,8 @@ def parse_summary(pdf_path: str, password: str | None = None) -> StatementSummar
 
     billing_start, billing_end = _find_billing_period(text)
 
-    credit_limit, _available_credit = _find_grouped_amounts(text, 'TOTAL CREDIT LIMIT', 2)
+    # The block lists TOTAL CREDIT LIMIT then AVAILABLE CREDIT LIMIT, in order.
+    credit_limit, available_credit = _find_grouped_amounts(text, 'TOTAL CREDIT LIMIT', 2)
     previous_dues, payments_received, _, finance_charges = _find_grouped_amounts(
         text, 'PREVIOUS STATEMENT DUES', 4
     )
@@ -124,7 +125,7 @@ def parse_summary(pdf_path: str, password: str | None = None) -> StatementSummar
         total_amount_due          = _find_amount_after(text, 'TOTAL AMOUNT DUE'),
         minimum_amount_due        = _find_amount_after(text, 'MINIMUM DUE'),
         credit_limit              = credit_limit,
-        available_credit          = None,   # not shown
+        available_credit          = available_credit,
         previous_statement_dues   = previous_dues,
         payments_credits_received = payments_received,
         finance_charges           = finance_charges,

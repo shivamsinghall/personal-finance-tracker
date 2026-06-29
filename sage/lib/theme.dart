@@ -44,6 +44,24 @@ class SageColors {
 
   static const darkError = Color(0xFFFFB4AB);
   static const darkErrorContainer = Color(0xFF93000A);
+
+  // ── Semantic: warning / bill-due (amber family) ──────────────────────────
+  // Extracted from inline Color(0xFF…) literals so screens never hardcode.
+  static const warning            = Color(0xFFD97706); // progress > 80%, alerts
+  static const warningSurface     = Color(0xFFFFF8EE); // bill-alert bg (light)
+  static const warningBorder      = Color(0xFFF5E0B8); // bill-alert border (light)
+  static const warningText        = Color(0xFF7A4900); // bill-alert text (light)
+  static const darkWarningSurface = Color(0xFF2A2218);
+  static const darkWarningBorder  = Color(0xFF4A3A20);
+  static const darkWarningText    = Color(0xFFE8C87A);
+
+  // Dark primary container — used by the dark theme + chips.
+  static const darkPrimaryContainer = Color(0xFF3B4C2C);
+
+  // ── Onboarding illustration accents (decorative, per intro slide) ─────────
+  static const introAccent1 = primary;           // brand green
+  static const introAccent2 = Color(0xFF3A5C7A);  // blue
+  static const introAccent3 = Color(0xFF7A4E2D);  // terracotta
 }
 
 // ─── Typography ───────────────────────────────────────────────────────────────
@@ -197,7 +215,7 @@ class SageTheme {
       colorScheme: const ColorScheme.dark(
         primary: SageColors.darkPrimary,
         onPrimary: SageColors.darkOnPrimary,
-        primaryContainer: Color(0xFF3B4C2C),
+        primaryContainer: SageColors.darkPrimaryContainer,
         onPrimaryContainer: SageColors.darkPrimary,
         surface: SageColors.darkSurface,
         onSurface: SageColors.darkTextPrimary,
@@ -253,7 +271,7 @@ class SageTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFF3B4C2C),
+        backgroundColor: SageColors.darkPrimaryContainer,
         labelStyle: GoogleFonts.hankenGrotesk(
           fontSize: 12,
           fontWeight: FontWeight.w500,

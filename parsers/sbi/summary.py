@@ -133,6 +133,12 @@ def parse_summary(pdf_path: str, password: str | None = None) -> StatementSummar
         available_credit          = None,   # not shown
         previous_statement_dues   = safe_get(amounts, 8),
         payments_credits_received = safe_get(amounts, 6),
+        # KNOWN LIMITATION: previous_statement_dues and finance_charges both read
+        # amounts[8]. This was calibrated against a fully-paid statement where both
+        # values are 0 and indistinguishable in the value block. On a statement
+        # with a non-zero previous balance or finance charge they will be wrong /
+        # equal. Re-derive the correct indices against such a statement before
+        # relying on these two fields. See audits/02_parsers.md.
         finance_charges           = safe_get(amounts, 8),
         total_cashback            = _find_total_cashback(text),
         reward_points             = _find_reward_points(text),

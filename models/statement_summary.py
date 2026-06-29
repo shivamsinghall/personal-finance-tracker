@@ -2,6 +2,8 @@ from dataclasses import dataclass, asdict
 from datetime import date
 from typing import Optional
 
+VALID_ACCOUNT_TYPES = {"credit_card", "savings", "loan"}
+
 
 @dataclass
 class StatementSummary:
@@ -20,6 +22,12 @@ class StatementSummary:
     finance_charges:           Optional[float]
     total_cashback:            Optional[float]
     reward_points:             Optional[int]   = None
+
+    def __post_init__(self):
+        if self.account_type not in VALID_ACCOUNT_TYPES:
+            raise ValueError(
+                f"StatementSummary.account_type must be one of {VALID_ACCOUNT_TYPES}, got {self.account_type!r}"
+            )
 
     def to_dict(self) -> dict:
         return asdict(self)

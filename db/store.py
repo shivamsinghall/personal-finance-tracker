@@ -10,26 +10,15 @@ Duplicate handling:
     is a no-op — the existing records are left untouched.
 """
 
-import sqlite3
 from pathlib import Path
-from datetime import date, time
 from typing import Optional
 
+from db._common import DEFAULT_DB, get_connection, to_iso
 from models.transaction import Transaction
 from models.statement_summary import StatementSummary
 
-# Default DB lives in the project root
-_DEFAULT_DB = Path(__file__).parent.parent / "finance.db"
 
-
-def get_connection(db_path: Path = _DEFAULT_DB) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
-
-
-def init_db(db_path: Path = _DEFAULT_DB) -> None:
+def init_db(db_path: Path = DEFAULT_DB) -> None:
     """Create tables and indexes if they do not already exist."""
     conn = get_connection(db_path)
     conn.executescript("""
@@ -82,7 +71,7 @@ def init_db(db_path: Path = _DEFAULT_DB) -> None:
 def insert_statement(
     summary: StatementSummary,
     source_file: str,
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> Optional[int]:
     """
     Insert a statement summary row.
@@ -104,8 +93,8 @@ def insert_statement(
         """, (
             source_file,
             summary.bank, summary.account_type,
-            _d(summary.billing_period_start), _d(summary.billing_period_end),
-            _d(summary.statement_date),        _d(summary.payment_due_date),
+            to_iso(summary.billing_period_start), to_iso(summary.billing_period_end),
+            to_iso(summary.statement_date),       to_iso(summary.payment_due_date),
             summary.total_amount_due,          summary.minimum_amount_due,
             summary.credit_limit,              summary.previous_statement_dues,
             summary.payments_credits_received, summary.finance_charges,
@@ -120,7 +109,7 @@ def insert_statement(
 def insert_transactions(
     transactions: list[Transaction],
     statement_id: Optional[int],
-    db_path: Path = _DEFAULT_DB,
+    db_path: Path = DEFAULT_DB,
 ) -> int:
     """
     Bulk-insert transactions.
@@ -155,7 +144,7 @@ def insert_transactions(
         conn.close()
 
 
-def already_imported(source_file: str, db_path: Path = _DEFAULT_DB) -> bool:
+def already_imported(source_file: str, db_path: Path = DEFAULT_DB) -> bool:
     """Return True if this source_file is already in the DB."""
     conn = get_connection(db_path)
     try:
@@ -165,10 +154,3 @@ def already_imported(source_file: str, db_path: Path = _DEFAULT_DB) -> bool:
         return row is not None
     finally:
         conn.close()
-
-
-# -- Internal helpers --------------------------------------------------------
-
-def _d(v) -> Optional[str]:
-    """Convert date/None to ISO string for storage."""
-    return str(v) if v is not None else None

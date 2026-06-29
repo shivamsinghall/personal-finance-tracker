@@ -22,21 +22,21 @@ class _IntroScreenState extends State<IntroScreen> {
   static const _slides = [
     _Slide(
       icon: Icons.account_balance_wallet_outlined,
-      accent: Color(0xFF526442),
+      accent: SageColors.introAccent1,
       headline: 'All your accounts,\none place.',
       body:
           'Connect your credit cards and savings accounts. Sage pulls everything together so you always know where you stand.',
     ),
     _Slide(
       icon: Icons.receipt_long_outlined,
-      accent: Color(0xFF3A5C7A),
+      accent: SageColors.introAccent2,
       headline: 'Know exactly\nwhere it goes.',
       body:
           'Every transaction is automatically categorised. Food, travel, shopping — see the breakdown at a glance, any month.',
     ),
     _Slide(
       icon: Icons.bar_chart_rounded,
-      accent: Color(0xFF7A4E2D),
+      accent: SageColors.introAccent3,
       headline: 'Spend smarter,\nnot less.',
       body:
           'Insights that actually matter. Spot patterns, track bills before they\'re due, and understand your net position month over month.',
