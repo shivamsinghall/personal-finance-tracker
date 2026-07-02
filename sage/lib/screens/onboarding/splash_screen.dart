@@ -84,7 +84,7 @@ class _SplashScreenState extends State<SplashScreen>
                 Container(
                   width: 72, height: 72,
                   decoration: BoxDecoration(
-                    color: primary.withOpacity(0.12),
+                    color: primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(SageDimens.radiusXL),
                   ),
                   child: Icon(Icons.eco_rounded, size: 36, color: primary),

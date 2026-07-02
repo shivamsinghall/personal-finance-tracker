@@ -136,6 +136,7 @@ def insert_statement(
         "finance_charges":           summary.finance_charges,
         "total_cashback":            summary.total_cashback,
         "reward_points":             summary.reward_points,
+        "closing_balance":           summary.closing_balance,
         "source_file":               source_file,
         "account_id":                account_id,  # 2. Link statement → account
     }

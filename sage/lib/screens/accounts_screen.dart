@@ -45,7 +45,7 @@ class AccountsScreen extends StatelessWidget {
                     'Per-card breakdown with spend\nanalysis and statement history.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13,
-                        color: textMuted.withOpacity(0.7)),
+                        color: textMuted.withValues(alpha: 0.7)),
                   ),
                 ],
               ),

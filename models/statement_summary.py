@@ -22,6 +22,7 @@ class StatementSummary:
     finance_charges:           Optional[float]
     total_cashback:            Optional[float]
     reward_points:             Optional[int]   = None
+    closing_balance:           Optional[float] = None
 
     def __post_init__(self):
         if self.account_type not in VALID_ACCOUNT_TYPES:

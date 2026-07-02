@@ -207,11 +207,10 @@ class _HomeScreenState extends State<HomeScreen> {
             .eq('account_type', 'credit_card')
             .order('billing_period_end', ascending: false),
 
-        // [3] Latest savings statement per bank
-        // balance will come from accounts table once CLI populates it
+        // [3] Latest savings statement per bank (closing_balance from parser)
         supabase
             .from('statement_summaries')
-            .select('bank, billing_period_end')
+            .select('bank, billing_period_end, closing_balance')
             .eq('user_id', uid)
             .eq('account_type', 'savings')
             .order('billing_period_end', ascending: false),
@@ -288,7 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
             (e) => {
               'bank': e.key,
               'current_balance':
-                  0.0, // placeholder until accounts table is populated
+                  (e.value['closing_balance'] as num?)?.toDouble() ?? 0.0,
               'spent': savSpent[e.key] ?? 0.0,
               'nickname': null,
             },
@@ -505,7 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: sel
-                            ? c.primary.withOpacity(0.15)
+                            ? c.primary.withValues(alpha: 0.15)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(
                           SageDimens.radiusSM,
@@ -519,7 +518,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
                           color: sel
                               ? c.primary
-                              : c.textPrimary.withOpacity(0.7),
+                              : c.textPrimary.withValues(alpha: 0.7),
                         ),
                       ),
                     ),
@@ -636,7 +635,7 @@ class _SkeletonState extends State<_Skeleton>
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: widget.colors.border.withOpacity(_anim.value),
+          color: widget.colors.border.withValues(alpha: _anim.value),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
       ),
@@ -662,7 +661,7 @@ class _EmptyView extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: colors.primary.withOpacity(0.1),
+                color: colors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(SageDimens.radiusXL),
               ),
               child: Icon(
@@ -841,7 +840,7 @@ class _ContentView extends StatelessWidget {
               const SizedBox(width: SageDimens.xs),
               CircleAvatar(
                 radius: SageDimens.avatarRadius,
-                backgroundColor: colors.primary.withOpacity(0.15),
+                backgroundColor: colors.primary.withValues(alpha: 0.15),
                 child: Text(
                   _userInitial,
                   style: TextStyle(
@@ -1132,7 +1131,7 @@ class _SummaryCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.primary.withOpacity(0.1),
+                    color: colors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(
                       SageDimens.radiusSM + 2,
                     ),
@@ -1172,7 +1171,7 @@ class _SummaryCard extends StatelessWidget {
                     icon: Icons.chevron_right_rounded,
                     color: canGoNext
                         ? colors.textMuted
-                        : colors.textMuted.withOpacity(0.25),
+                        : colors.textMuted.withValues(alpha: 0.25),
                     surfaceLow: colors.surfaceLow,
                     onTap: canGoNext ? onNext : null,
                   ),
@@ -1501,7 +1500,7 @@ class _ConsolidatedSavingsCardState extends State<_ConsolidatedSavingsCard> {
                           FontWeight.w700,
                           _revealed
                               ? c.textPrimary
-                              : c.textPrimary.withOpacity(0.3),
+                              : c.textPrimary.withValues(alpha: 0.3),
                         ),
                       ),
                     ),
@@ -1515,7 +1514,7 @@ class _ConsolidatedSavingsCardState extends State<_ConsolidatedSavingsCard> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: c.primary.withOpacity(0.1),
+                      color: c.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(SageDimens.radiusSM),
                     ),
                     child: Icon(
@@ -1554,7 +1553,7 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(SageDimens.radiusSM),
       ),
       child: Text(

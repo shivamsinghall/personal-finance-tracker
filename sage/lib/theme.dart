@@ -196,7 +196,7 @@ class SageTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: SageColors.primaryLight.withOpacity(0.5),
+        backgroundColor: SageColors.primaryLight.withValues(alpha: 0.5),
         labelStyle: GoogleFonts.hankenGrotesk(
           fontSize: 12,
           fontWeight: FontWeight.w500,

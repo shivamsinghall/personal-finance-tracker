@@ -12,7 +12,10 @@ audit records in `audits/`. The workflow per module is: **Audit → Explain →
 Refactor (safe fixes, flag risky ones) → Docs (module reference doc + audit
 record + CLAUDE.md pointer) → Verify.**
 
-Module order: 1) data layer ✅ 2) parsers ✅ 3) Flutter 🟡 (in progress) 4) Supabase + security ⬜.
+Module order: 1) data layer ✅ 2) parsers ✅ 3) Flutter ✅ 4) Supabase + security ✅.
+
+**ALL FOUR MODULES COMPLETE (2026-06-30).** What remains is your action items (run
+migrations; verify SBI indices) and optional Flutter polish — see the bottom.
 
 ---
 
@@ -42,71 +45,45 @@ Module order: 1) data layer ✅ 2) parsers ✅ 3) Flutter 🟡 (in progress) 4) 
 - Docs: **`parsers/PARSERS.md`**, **`audits/02_parsers.md`**. CLAUDE.md updated.
 - Verified: compile + registry resolution + util classifier spot-checks pass.
 
-### Module 3 — Flutter 🟡 (PARTIAL — refactor done, docs NOT yet written)
-Audited all of `sage/lib/`. Code quality is high; `home_screen.dart` is already
-fully wired to Supabase (CLAUDE.md was stale calling it "mock").
+### Module 3 — Flutter ✅ (complete)
+- Refactor: color tokens (`SageColors.warning*`, `darkPrimaryContainer`,
+  `introAccent1/2/3`); real error state on the home screen (`_ErrorView` + Retry +
+  `debugPrint`); swept all 29 `withOpacity` → `withValues(alpha:)`; fixed brace-less
+  ifs + the stale auth comment.
+- Docs: **`sage/lib/APP.md`**, **`audits/03_flutter.md`**. CLAUDE.md updated (home
+  screen marked Live, not mock).
+- Verified by grep (0 hardcoded hex outside theme, 0 withOpacity). `flutter analyze`
+  NOT run (not in sandbox) — run locally.
+- Flagged (not fixed): bundle Google Fonts; `fmtAmount()` negative sign; share
+  `_PageColors.of()`; build out placeholder tab screens.
 
-**Refactors applied (compile-clean):**
-- `theme.dart`: added semantic color tokens — `warning`, `warningSurface/Border/Text`
-  (+ dark variants), `darkPrimaryContainer`, `introAccent1/2/3` — to kill hardcoded
-  `Color(0xFF…)` literals (project rule: never hardcode colors).
-- `intro_screen.dart`: slide accents now use `SageColors.introAccent1/2/3`.
-- `home_screen.dart`: `_progressColor` and `_BillAlertBanner` now use the new
-  tokens; added a real **error state** (`_hasError` + `_ErrorView` with Retry +
-  `debugPrint`) so a failed query no longer masquerades as "no data"; tightened a
-  couple of brace-less `if`s.
-- `theme.dart` dark `primaryContainer` + chip bg now reference `darkPrimaryContainer`.
-
-**Module 3 — STILL TODO:**
-1. **Docs not written yet:** create `sage/lib/APP.md` (reference doc) and
-   `audits/03_flutter.md` (audit record), and update CLAUDE.md (mark home screen
-   real; add APP.md pointer; note the items below).
-2. **`withOpacity` → `withValues(alpha:)`** — 29 occurrences across `sage/lib`,
-   deprecated on this SDK (Dart 3.12). All args are flat, so a safe sweep is:
-   `find sage/lib -name '*.dart' -exec sed -i '' -E 's/\.withOpacity\(([^)]*)\)/.withValues(alpha: \1)/g' {} +`
-   (the new `_ErrorView` already uses `withValues`.)
-3. **Stale comment:** `auth_screen.dart` top comment says `_submit()` is a stub
-   "TODO: replace with Supabase calls" — it already calls Supabase. Remove/fix it.
-4. **Brace-less `if`s** in `auth_screen.dart` (lines ~463, ~484) — add braces
-   (curly_braces lint).
-5. **Flag (decide, don't necessarily fix):**
-   - Google Fonts are **not bundled** (runtime fetch from fonts.google.com → needs
-     network on first launch, possible FOUT). For a finance app, bundle Hanken
-     Grotesk + Space Grotesk as assets in `pubspec.yaml`.
-   - `fmtAmount()` in `home_screen.dart` mishandles the sign for negative values
-     (groups the `-` as a digit). Net spend can be negative. Low priority.
-   - Color-resolution boilerplate (`isDark ? darkX : X`) is repeated per screen;
-     `home_screen` has a nice `_PageColors.of(isDark)` bundle that could be shared.
-- Verify: `flutter analyze` could NOT be run (flutter not in the sandbox). Run it
-  locally after the sweep.
-
----
-
-## Not started
-
-### Module 4 — Supabase + security ⬜
-Schema (`schema.sql`, `migrations/`), RLS policies, and key handling across Python
-+ Flutter. Confirm: RLS on every table, `auth.uid() = user_id` policies, service
-key only server-side, publishable key safe in client (it is, in
-`sage/lib/supabase_config.dart` which is gitignored). Cross-check the schema-drift
-table in `db/DATA_LAYER.md`.
+### Module 4 — Supabase + security ✅ (complete)
+- Clean bill of health: RLS enabled with `auth.uid() = user_id` on all 3 tables,
+  no committed secrets (all gitignored + untracked), service/publishable split OK,
+  `user_id NOT NULL` + `ON DELETE CASCADE`, only `last_four` stored.
+- Added **`migrations/003_check_constraints.sql`** (optional, `NOT VALID`) —
+  server-side `account_type` CHECKs as defense in depth.
+- Docs: **`SECURITY.md`**, **`audits/04_security.md`**. CLAUDE.md updated.
+- Pre-launch: re-enable email confirmation; revisit CLI `SUPABASE_USER_ID` for multi-user.
 
 ---
 
 ## Open actions for YOU (the user)
 1. Run `migrations/001_accounts_and_txn_enrichment.sql` then
-   `migrations/002_unique_constraints.sql` in the Supabase SQL Editor.
-   **Supabase imports fail until 002 is applied.**
+   `migrations/002_unique_constraints.sql` → `migrations/003_check_constraints.sql`
+   (003 optional) in the Supabase SQL Editor. **Supabase imports fail until 002 is applied.**
 2. Verify the SBI summary `amounts[8]` indices against an SBI statement that has a
    non-zero previous balance / finance charge, then fix the two indices.
+3. Run `flutter analyze` locally (couldn't run in the audit sandbox).
+4. Re-enable Supabase email confirmation before launch (see `SECURITY.md` checklist).
 
 ---
 
-## Resume prompt (paste into a new session)
+## Optional polish remaining (all four audits complete)
+- Bundle Google Fonts as assets; fix `fmtAmount()` negative-sign grouping; share
+  `_PageColors.of()` across screens (see `audits/03_flutter.md`).
+- Build out the placeholder tab screens (Accounts, Transactions, Insights) and wire
+  social auth / forgot-password.
 
-> Continue the Sage code audit from HANDOFF.md. Read CLAUDE.md, the per-module
-> docs (db/DATA_LAYER.md, parsers/PARSERS.md), and audits/. Finish **Module 3
-> (Flutter)**: do the withOpacity→withValues sweep, fix the stale auth comment +
-> brace-less ifs, then write sage/lib/APP.md + audits/03_flutter.md and update
-> CLAUDE.md. Then do **Module 4 (Supabase + security)**. Apply safe fixes directly;
-> flag anything risky and ask. Keep using a task list and verify changes.
+All audited modules have a reference doc + an `audits/NN_*.md` record. To extend the
+audit to a new area, follow the same workflow (Audit → Explain → Refactor → Docs → Verify).

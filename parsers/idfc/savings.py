@@ -82,7 +82,7 @@ def parse(excel_path: str, password: str | None = None) -> list[Transaction]:
         cheque_no  = str(row[3]).strip() if row[3] is not None else ''
         debit      = excel_cell_amount(row[4])
         credit     = excel_cell_amount(row[5])
-        # row[6]   = balance — not stored
+        # row[6]   = balance — captured in parse_summary via _closing_balance
 
         if txn_date is None or (debit is None and credit is None):
             continue
@@ -117,20 +117,35 @@ def parse(excel_path: str, password: str | None = None) -> list[Transaction]:
     return transactions
 
 
+def _closing_balance(excel_path: str, password: str | None = None) -> float | None:
+    """Return the balance from the last transaction row (closing balance)."""
+    wb = open_excel(excel_path, password)
+    ws = wb.active
+    header_row = find_excel_header_row(ws)
+    if header_row is None:
+        wb.close()
+        return None
+    last_balance = None
+    for row in ws.iter_rows(min_row=header_row + 1, values_only=True):
+        b = excel_cell_amount(row[6])
+        if b is not None:
+            last_balance = b
+    wb.close()
+    return last_balance
+
+
 def parse_summary(excel_path: str, password: str | None = None) -> StatementSummary:
     """
     Build a StatementSummary for IDFC savings.
 
     Statement period is extracted from the header block. Falls back to
-    min/max transaction dates if not found.
+    min/max transaction dates if not found. Closing balance is taken from
+    the last transaction row's Balance column.
     """
     wb = open_excel(excel_path, password)
     ws = wb.active
 
     header_row = find_excel_header_row(ws)
-    # Search the header block above the transaction table for the period string.
-    # Pass the header row itself; the helper scans every row above it. If the
-    # header row wasn't found, scan the first 20 rows as a safe fallback.
     stop_row = header_row if header_row else 21
     billing_start, billing_end = _extract_statement_period(ws, stop_row)
     wb.close()
@@ -140,6 +155,8 @@ def parse_summary(excel_path: str, password: str | None = None) -> StatementSumm
         dates         = [t.date for t in transactions]
         billing_start = min(dates) if dates else None
         billing_end   = max(dates) if dates else None
+
+    closing_balance = _closing_balance(excel_path, password)
 
     return StatementSummary(
         bank                      = 'idfc',
@@ -157,4 +174,5 @@ def parse_summary(excel_path: str, password: str | None = None) -> StatementSumm
         finance_charges           = None,
         total_cashback            = None,
         reward_points             = None,
+        closing_balance           = closing_balance,
     )

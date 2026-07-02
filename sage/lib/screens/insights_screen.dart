@@ -40,7 +40,7 @@ class InsightsScreen extends StatelessWidget {
                     'Spend patterns, category trends,\nand smart suggestions.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13,
-                        color: textMuted.withOpacity(0.7)),
+                        color: textMuted.withValues(alpha: 0.7)),
                   ),
                 ],
               ),

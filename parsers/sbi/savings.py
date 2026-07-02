@@ -59,7 +59,6 @@ def parse(excel_path: str, password: str | None = None) -> list[Transaction]:
         ref      = str(row[2]).strip() if row[2] is not None else ''
         debit    = excel_cell_amount(row[3])
         credit   = excel_cell_amount(row[4])
-        # row[5] = balance — not stored
 
         # Continuation row: no date and no amounts → append to pending description
         if txn_date is None and debit is None and credit is None:
@@ -109,15 +108,34 @@ def parse(excel_path: str, password: str | None = None) -> list[Transaction]:
     return transactions
 
 
+def _closing_balance(excel_path: str, password: str | None = None) -> float | None:
+    """Return the balance from the last transaction row (closing balance)."""
+    wb = open_excel(excel_path, password)
+    ws = wb.active
+    header_row = find_excel_header_row(ws)
+    if header_row is None:
+        wb.close()
+        return None
+    last_balance = None
+    for row in ws.iter_rows(min_row=header_row + 1, values_only=True):
+        b = excel_cell_amount(row[5])
+        if b is not None:
+            last_balance = b
+    wb.close()
+    return last_balance
+
+
 def parse_summary(excel_path: str, password: str | None = None) -> StatementSummary:
     """
     Build a minimal StatementSummary for SBI savings.
 
     SBI's Excel has no explicit statement period — billing period is derived
-    from the min/max transaction dates.
+    from the min/max transaction dates. Closing balance is taken from the
+    last transaction row's Balance column.
     """
-    transactions = parse(excel_path, password)
-    dates = [t.date for t in transactions]
+    transactions    = parse(excel_path, password)
+    dates           = [t.date for t in transactions]
+    closing_balance = _closing_balance(excel_path, password)
 
     return StatementSummary(
         bank                      = 'sbi',
@@ -135,4 +153,5 @@ def parse_summary(excel_path: str, password: str | None = None) -> StatementSumm
         finance_charges           = None,
         total_cashback            = None,
         reward_points             = None,
+        closing_balance           = closing_balance,
     )

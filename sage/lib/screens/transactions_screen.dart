@@ -40,7 +40,7 @@ class TransactionsScreen extends StatelessWidget {
                     'Filter by category, date range, or card.\nAI-tagged with manual override.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13,
-                        color: textMuted.withOpacity(0.7)),
+                        color: textMuted.withValues(alpha: 0.7)),
                   ),
                 ],
               ),

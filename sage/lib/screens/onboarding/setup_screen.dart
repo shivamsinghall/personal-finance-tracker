@@ -131,7 +131,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     decoration: BoxDecoration(
                       color: canContinue
                           ? primary
-                          : primary.withOpacity(0.35),
+                          : primary.withValues(alpha: 0.35),
                       borderRadius:
                           BorderRadius.circular(SageDimens.radiusSM + 4),
                     ),
@@ -205,7 +205,7 @@ class _OptionCard extends StatelessWidget {
         padding: const EdgeInsets.all(SageDimens.lg),
         decoration: BoxDecoration(
           color: selected
-              ? primary.withOpacity(isDark ? 0.12 : 0.07)
+              ? primary.withValues(alpha: isDark ? 0.12 : 0.07)
               : surface,
           borderRadius: BorderRadius.circular(SageDimens.radiusXL),
           border: Border.all(
@@ -224,14 +224,14 @@ class _OptionCard extends StatelessWidget {
               height: SageDimens.iconBoxSize,
               decoration: BoxDecoration(
                 color: selected
-                    ? primary.withOpacity(0.15)
-                    : primary.withOpacity(0.08),
+                    ? primary.withValues(alpha: 0.15)
+                    : primary.withValues(alpha: 0.08),
                 borderRadius:
                     BorderRadius.circular(SageDimens.iconBoxRadius),
               ),
               child: Icon(icon,
                   size: 20,
-                  color: selected ? primary : primary.withOpacity(0.6)),
+                  color: selected ? primary : primary.withValues(alpha: 0.6)),
             ),
 
             const SizedBox(width: SageDimens.md),
@@ -281,7 +281,7 @@ class _OptionCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: primary.withOpacity(isDark ? 0.15 : 0.08),
+                      color: primary.withValues(alpha: isDark ? 0.15 : 0.08),
                       borderRadius:
                           BorderRadius.circular(SageDimens.radiusSM),
                     ),

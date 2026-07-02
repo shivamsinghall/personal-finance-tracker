@@ -232,14 +232,14 @@ class _SlideView extends StatelessWidget {
           Container(
             width: 160, height: 160,
             decoration: BoxDecoration(
-              color: slide.accent.withOpacity(isDark ? 0.15 : 0.08),
+              color: slide.accent.withValues(alpha: isDark ? 0.15 : 0.08),
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Container(
                 width: 96, height: 96,
                 decoration: BoxDecoration(
-                  color: slide.accent.withOpacity(isDark ? 0.25 : 0.12),
+                  color: slide.accent.withValues(alpha: isDark ? 0.25 : 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(slide.icon, size: 44, color: slide.accent),

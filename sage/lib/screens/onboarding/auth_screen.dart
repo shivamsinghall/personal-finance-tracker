@@ -22,9 +22,9 @@ import 'setup_screen.dart';
 //   - Filter in real time as the user types the domain prefix.
 //   - Hidden when no suggestions match.
 //
-// TODO: replace _submit() stub with Supabase calls:
-//   Login:   supabase.auth.signInWithPassword(email:, password:)
-//   Sign up: supabase.auth.signUp(email:, password:, data: {'first_name':, 'last_name':})
+// Email login + sign up are wired to Supabase in _submit().
+// Social auth (Google / Apple / Phone) is still stubbed — the buttons render
+// but their onTap is a no-op. To wire them up later:
 //   Google:  supabase.auth.signInWithOAuth(OAuthProvider.google)
 //   Apple:   supabase.auth.signInWithOAuth(OAuthProvider.apple)
 //   Phone:   supabase.auth.signInWithOtp(phone:) then verifyOTP(phone:, token:)
@@ -460,8 +460,9 @@ class _AuthScreenState extends State<AuthScreen>
                       textInputAction: TextInputAction.next,
                       onChanged: (_) {
                         _dirty.add('firstName');
-                        if (_firstNameError != null)
+                        if (_firstNameError != null) {
                           setState(() => _firstNameError = null);
+                        }
                         setState(() {}); // recompute _canSubmit
                       },
                     ),
@@ -481,8 +482,9 @@ class _AuthScreenState extends State<AuthScreen>
                       textInputAction: TextInputAction.next,
                       onChanged: (_) {
                         _dirty.add('lastName');
-                        if (_lastNameError != null)
+                        if (_lastNameError != null) {
                           setState(() => _lastNameError = null);
+                        }
                         setState(() {});
                       },
                     ),
@@ -700,7 +702,7 @@ class _Chip extends StatelessWidget {
             child: Text(label,
                 style: TextStyle(
                   fontSize: 14, fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : primary.withOpacity(0.6),
+                  color: selected ? Colors.white : primary.withValues(alpha: 0.6),
                 )),
           ),
         ),
@@ -757,7 +759,7 @@ class _AuthFieldState extends State<_AuthField> {
         ? SageColors.error
         : _focused ? widget.primary : widget.border;
     final bgColor = hasError
-        ? SageColors.error.withOpacity(widget.isDark ? 0.08 : 0.04)
+        ? SageColors.error.withValues(alpha: widget.isDark ? 0.08 : 0.04)
         : widget.inputBg;
 
     return Column(
@@ -798,7 +800,7 @@ class _AuthFieldState extends State<_AuthField> {
                   hintText: widget.hint,
                   hintStyle: TextStyle(
                       fontSize: 15,
-                      color: widget.textMuted.withOpacity(0.45)),
+                      color: widget.textMuted.withValues(alpha: 0.45)),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.only(
                     left: widget.icon != null
@@ -854,7 +856,7 @@ class _PasswordChecklist extends StatelessWidget {
         } else if (attempted) {
           color = SageColors.error;
         } else {
-          color = textMuted.withOpacity(0.5);
+          color = textMuted.withValues(alpha: 0.5);
         }
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -933,7 +935,7 @@ class _SubmitButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: SageDimens.md),
           decoration: BoxDecoration(
-            color: enabled ? primary : primary.withOpacity(0.35),
+            color: enabled ? primary : primary.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(SageDimens.radiusSM + 4),
           ),
           child: Center(
@@ -966,7 +968,7 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: SageDimens.md, vertical: SageDimens.sm),
       decoration: BoxDecoration(
-        color: SageColors.errorLight.withOpacity(isDark ? 0.15 : 1),
+        color: SageColors.errorLight.withValues(alpha: isDark ? 0.15 : 1),
         borderRadius: BorderRadius.circular(SageDimens.radiusSM),
       ),
       child: Row(children: [
